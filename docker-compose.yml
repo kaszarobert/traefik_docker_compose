@@ -10,7 +10,7 @@ services:
       - proxy
     command:
       - "--api.insecure=false"
-      - "--api.dashboard=false"
+      - "--api.dashboard=true"
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
       - "--providers.docker.network=proxy"
@@ -23,6 +23,18 @@ services:
       - "--certificatesresolvers.le.acme.email=${EMAIL}"
       - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
       - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.le.acme.caServer=${LETSENCRYPT_CA_SERVER}"
+    # Dynamic Configuration
+    labels:
+      - "traefik.enable=true"
+      # Accept www and non-www domains.
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.tls.certresolver=le"
+      - "traefik.http.routers.dashboard.rule=Host(`${DASHBOARD_HOST}`) && (PathPrefix(`/api`) || PathPrefix(`/dashboard`))"
+      - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.middlewares=auth"
+      - "traefik.http.middlewares.auth.basicauth.users=${DASHBOARD_USER_AUTH}"
+
     ports:
       - "80:80"
       - "443:443"
@@ -35,4 +47,3 @@ services:
 networks:
   proxy:
     name: proxy
-
